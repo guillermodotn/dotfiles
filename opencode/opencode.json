@@ -1,82 +1,167 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  "model": "google-vertex-anthropic/claude-opus-4-6@default",
-  "small_model": "google-vertex-anthropic/claude-sonnet-4-6@default",
+  "model": "google-vertex/claude-sonnet-5-5@default",
+  "default_agent": "build",
 
-  "mcp": {
-    "github": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
-      "enabled": false,
-      "environment": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+  "providers": {
+    "google-vertex": {
+      "settings": {
+        "timeout": 600000,
+        "chunkTimeout": 30000
       }
     },
-    "gitlab": {
-      "type": "local",
-      "command": ["uvx", "mcp-gitlab"],
-      "enabled": true,
-      "environment": {
-        "GITLAB_SSL_VERIFY": "false",
-        "GITLAB_TOKEN": "{env:GITLAB_CEE_TOKEN}",
-        "GITLAB_URL": "https://gitlab.cee.redhat.com"
-      }
-    },
-    "jira": {
-      "type": "local",
-      "command": ["uvx", "mcp-atlassian"],
-      "enabled": true,
-      "environment": {
-        "JIRA_URL": "https://redhat.atlassian.net",
-        "JIRA_USERNAME": "{env:JIRA_USERNAME}",
-        "JIRA_API_TOKEN": "{env:JIRA_API_TOKEN}"
+    "deepseek": {
+      "settings": { "baseURL": "https://api.enmaas.devshift.net/v1" },
+      "env": ["ENMAAS_API_KEY"],
+      "models": {
+        // The catalog's id for the DeepSeek V4.1 Flash (1017 refresh) family;
+        // output is a practical client-side ceiling, not a gateway limit.
+        "deepseek-flash": {
+          "modelID": "rits/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "limit": { "context": 1048576, "output": 262144 },
+          "compatibility": { "supportsDeveloperRole": false }
+        }
       }
     }
-  },
-
-  "permission": {
-    "read": "allow",
-    "glob": "allow",
-    "grep": "allow",
-    "bash": {
-      "*": "ask",
-      "git status*": "allow",
-      "git log*": "allow",
-      "git diff*": "allow",
-      "git branch*": "allow",
-      "grep *": "allow",
-      "rg *": "allow",
-      "uv *": "allow",
-      "ruff *": "allow",
-      "which *": "allow",
-      "ls *": "allow"
-    },
-    "edit": "ask",
-    "write": "ask"
   },
 
   "formatter": {
     "ruff": {
       "command": ["uvx", "ruff", "format", "$FILE"],
       "extensions": [".py", ".pyi"]
+    },
+    "gofmt": {
+      "command": ["gofmt", "-w", "$FILE"],
+      "extensions": [".go"]
     }
   },
 
-  "command": {
+  "mcp": {
+    "servers": {
+      "github": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
+        "disabled": true,
+        "environment": {
+          "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GH_TOKEN}"
+        }
+      },
+      "fedora-forgejo": {
+        "type": "local",
+        "command": ["forgejo-mcp", "--transport", "stdio", "--url", "https://forge.fedoraproject.org"],
+        "timeout": { "catalog": 15000, "execution": 15000 },
+        "environment": {
+          "FORGEJO_ACCESS_TOKEN": "{env:FEDORA_FORGEJO_TOKEN}"
+        }
+      },
+      "gitlab": {
+        "type": "local",
+        "command": ["uvx", "mcp-gitlab"],
+        "timeout": { "catalog": 30000, "execution": 30000 },
+        "environment": {
+          "GITLAB_SSL_VERIFY": "false",
+          "GITLAB_TOKEN": "{env:GITLAB_CEE_TOKEN}",
+          "GITLAB_URL": "https://gitlab.cee.redhat.com"
+        }
+      },
+      "jira": {
+        "type": "local",
+        "command": ["uvx", "mcp-atlassian"],
+        "timeout": { "catalog": 30000, "execution": 30000 },
+        "environment": {
+          "JIRA_URL": "https://redhat.atlassian.net",
+          "JIRA_USERNAME": "{env:JIRA_USERNAME}",
+          "JIRA_API_TOKEN": "{env:JIRA_API_TOKEN}",
+          "CONFLUENCE_URL": "https://redhat.atlassian.net/wiki",
+          "CONFLUENCE_USERNAME": "{env:JIRA_USERNAME}",
+          "CONFLUENCE_API_TOKEN": "{env:JIRA_API_TOKEN}"
+        }
+      }
+    }
+  },
+
+  "permissions": [
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "allow" },
+    { "action": "todowrite", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status*", "effect": "allow" },
+    { "action": "shell", "resource": "git log*", "effect": "allow" },
+    { "action": "shell", "resource": "git diff*", "effect": "allow" },
+    { "action": "shell", "resource": "git branch*", "effect": "allow" },
+    { "action": "shell", "resource": "git show*", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "uv *", "effect": "allow" },
+    { "action": "shell", "resource": "ruff *", "effect": "allow" },
+    { "action": "shell", "resource": "python *", "effect": "allow" },
+    { "action": "shell", "resource": "python3 *", "effect": "allow" },
+    { "action": "shell", "resource": "pip list*", "effect": "allow" },
+    { "action": "shell", "resource": "pip show*", "effect": "allow" },
+    { "action": "shell", "resource": "go *", "effect": "allow" },
+    { "action": "shell", "resource": "make *", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "jq *", "effect": "allow" },
+    { "action": "shell", "resource": "yq *", "effect": "allow" },
+    { "action": "shell", "resource": "yamllint *", "effect": "allow" },
+    { "action": "shell", "resource": "ansible-lint *", "effect": "allow" },
+    { "action": "shell", "resource": "env", "effect": "allow" },
+    { "action": "shell", "resource": "printenv *", "effect": "allow" },
+    { "action": "shell", "resource": "rpm -q*", "effect": "allow" },
+    { "action": "shell", "resource": "dnf info*", "effect": "allow" },
+    { "action": "shell", "resource": "dnf list*", "effect": "allow" },
+    { "action": "shell", "resource": "oc get*", "effect": "allow" },
+    { "action": "shell", "resource": "oc describe*", "effect": "allow" },
+    { "action": "shell", "resource": "oc logs*", "effect": "allow" },
+    { "action": "shell", "resource": "oc status*", "effect": "allow" },
+    { "action": "shell", "resource": "oc whoami*", "effect": "allow" },
+    { "action": "shell", "resource": "oc project*", "effect": "allow" },
+    { "action": "shell", "resource": "oc version*", "effect": "allow" },
+    { "action": "shell", "resource": "skopeo *", "effect": "allow" },
+    { "action": "shell", "resource": "buildah images*", "effect": "allow" },
+    { "action": "shell", "resource": "buildah inspect*", "effect": "allow" },
+
+    { "action": "shell", "resource": "podman *", "effect": "ask" },
+    { "action": "shell", "resource": "podman ps*", "effect": "allow" },
+    { "action": "shell", "resource": "podman images*", "effect": "allow" },
+    { "action": "shell", "resource": "podman inspect*", "effect": "allow" },
+    { "action": "shell", "resource": "podman logs*", "effect": "allow" },
+    { "action": "shell", "resource": "podman version*", "effect": "allow" },
+
+    { "action": "shell", "resource": "git commit*", "effect": "deny" },
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+
+    { "action": "edit", "resource": "*", "effect": "ask" }
+  ],
+
+  "commands": {
     "test": {
       "template": "Run pytest with coverage: `uv run pytest --tb=short -v --cov`. Show all failures with tracebacks and suggest fixes. If no pytest config exists, check for pyproject.toml or setup.cfg.",
       "description": "Run tests with coverage"
     },
     "commit": {
-      "template": "Generate a concise commit message for the current changes. Analyze the git diff to understand what was changed and why. Only output the suggested message, do not create the commit.",
+      "template": "Generate a concise conventional commit message for the current changes. Analyze the git diff to understand what was changed and why. Only output the suggested message, do not create the commit.",
       "description": "Generate commit message",
-      "model": "google-vertex-anthropic/claude-sonnet-4-6@default"
+      "model": "google-vertex/claude-sonnet-4-6@default"
     },
     "lint": {
-      "template": "Run the project's linter and fix any issues. If no lint command exists, analyze the code for common issues.",
-      "description": "Run linter and fix issues",
-      "model": "google-vertex-anthropic/claude-sonnet-4-6@default"
+      "template": "Run `uvx ruff check --fix .` and then `uvx ruff format .`. Show any remaining issues and suggest fixes.",
+      "description": "Run ruff lint and format",
+      "model": "google-vertex/claude-sonnet-4-6@default"
     },
     "explain": {
       "template": "Explain the code in $ARGUMENTS. Break down how it works, what it does, and identify any potential issues or improvements.",
@@ -85,11 +170,12 @@
     "pr": {
       "template": "Generate a GitLab merge request title and description for the current branch changes. Run `git log --oneline main..HEAD` and `git diff main..HEAD --stat` to understand the scope. Output only the MR title and a markdown description with a Summary section and bullet points of key changes. Do not create the MR.",
       "description": "Generate MR title and description",
-      "model": "google-vertex-anthropic/claude-sonnet-4-6@default"
+      "model": "google-vertex/claude-sonnet-4-6@default"
     },
-    "venv": {
-      "template": "Set up a Python virtual environment for this project. Use uv if available, otherwise fall back to python -m venv. Install dependencies from requirements.txt, pyproject.toml, or setup.py if present. If $ARGUMENTS is provided, use it as the venv path.",
-      "description": "Set up Python virtual environment"
+    "review": {
+      "template": "Review the current changes using `git diff`. Focus on security issues, bugs, performance problems, and code style. Provide actionable suggestions.",
+      "description": "Review current changes",
+      "agent": "reviewer"
     },
     "deps": {
       "template": "Analyze Python dependencies for this project. Check for outdated packages, security vulnerabilities, dependency conflicts, and unused imports. Use pip, uv, or pipdeptree as available. Report findings and suggest fixes.",
@@ -97,27 +183,31 @@
     }
   },
 
-  "agent": {
+  "agents": {
+    "plan": {
+      "model": "google-vertex/claude-sonnet-4-6@default"
+    },
     "reviewer": {
       "description": "Code reviewer agent",
       "mode": "subagent",
-      "prompt": "You are a code reviewer. Focus on security, performance, maintainability, and best practices. Provide actionable feedback and suggest improvements.",
-      "tools": {
-        "write": false,
-        "edit": false
-      }
+      "system": "You are a code reviewer. Focus on security, performance, maintainability, and best practices. Provide actionable feedback and suggest improvements.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
     },
     "refactor": {
       "description": "Refactoring specialist",
       "mode": "subagent",
-      "prompt": "You are a refactoring specialist. Focus on improving code quality, reducing complexity, and making the code more maintainable while preserving functionality."
+      "system": "You are a refactoring specialist. Focus on improving code quality, reducing complexity, and making the code more maintainable while preserving functionality."
     },
     "docs": {
       "description": "Documentation writer",
       "mode": "subagent",
-      "prompt": "You are a technical documentation writer. Create clear, concise documentation that explains the code's purpose, usage, and any important considerations."
+      "system": "You are a technical documentation writer. Create clear, concise documentation that explains the code's purpose, usage, and any important considerations."
     }
   },
+
+  "snapshots": true,
 
   "watcher": {
     "ignore": [
@@ -142,18 +232,18 @@
 
   "compaction": {
     "auto": true,
-    "prune": true,
-    "reserved": 20000
+    "buffer": 20000
   },
 
-  "autoupdate": "notify",
+  "experimental": {
+    "todo": true
+  },
+
+  "update": "notify",
 
   "share": "manual",
 
   "instructions": [
-    "For Python projects, prefer ruff for linting and formatting. Use type hints consistently. Follow PEP 8 conventions.",
-    "When running or suggesting test commands, use pytest with uv run (e.g. `uv run pytest`). Prefer pytest fixtures over unittest setUp/tearDown. Use `--tb=short` for readable tracebacks.",
-    "When working with containers, use podman instead of docker. Commands are drop-in compatible (e.g. `podman ps`, `podman build`, `podman-compose`).",
-    "When looking up library documentation, use the webfetch tool with the official docs URL (e.g. docs.python.org, readthedocs.io, pypi.org)."
+    "~/.config/opencode/instructions/rules.md"
   ]
 }
