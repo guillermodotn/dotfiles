@@ -1,0 +1,49 @@
+# Font settings
+font-family = JetBrains Mono
+font-size = 14
+
+# Theme (run `ghostty +list-themes` in your terminal to see all built-in options)
+theme = light:Catppuccin Latte,dark:Catppuccin Mocha
+
+# Window appearance and padding
+window-padding-x = 12
+window-padding-y = 12
+background-opacity = 0.95
+background-blur-radius = 20
+
+# Cursor
+cursor-style = bar
+cursor-style-blink = true
+
+# Shell integration & behavior
+copy-on-select = clipboard
+confirm-close-surface = false
+
+# Useful keybindings
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+keybind = ctrl+shift+t=new_tab
+keybind = ctrl+shift+w=close_surface
+
+# ------------------------------------------------------------
+# tmux-style leader key (Ctrl+b) — matches tmux prefix
+# ------------------------------------------------------------
+# Forward literal Ctrl+b (\x02) to tmux (or Vim/Bash) on double-press
+keybind = ctrl+b>ctrl+b=text:\x02
+
+# Splits (tmux defaults: % = side-by-side, " = stacked)
+keybind = ctrl+b>shift+%=new_split:right
+keybind = ctrl+b>shift+"=new_split:down
+keybind = ctrl+b>z=toggle_split_zoom
+
+# Pane navigation (arrows and Vim keys)
+keybind = ctrl+b>h=goto_split:left
+keybind = ctrl+b>j=goto_split:down
+keybind = ctrl+b>k=goto_split:up
+keybind = ctrl+b>l=goto_split:right
+
+# Tabs (mirrors tmux windows)
+keybind = ctrl+b>c=new_tab
+keybind = ctrl+b>x=close_surface
+keybind = ctrl+b>n=next_tab
+keybind = ctrl+b>p=previous_tab
